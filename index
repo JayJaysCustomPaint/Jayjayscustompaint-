@@ -1,0 +1,828 @@
+import { useState, useRef, useEffect, useCallback } from "react";
+
+// ─── DATA ────────────────────────────────────────────────────────────────────
+
+const DEFAULT_PROJECTS = [
+  { id: 1, cat: "Full Bike", title: "Street Glide Full Kit", finish: "Black-on-black candy · neon-green pinstripe", detail: "Tank, fairing, side covers, both fenders, saddlebags, and tour pak. Single neon-green pinstripe along every panel break.", tag: "FULL BUILD", img: null },
+  { id: 2, cat: "Fender Sets", title: "Bagger Build — Road Glide", finish: "Candy purple over silver · ghost pinstripes", detail: "Front and rear fenders in candy purple over fine silver base. Pinstripes feather into the cowl line — looks black at angle, glowing purple in sun.", tag: "FENDER SET", img: null },
+  { id: 3, cat: "Tanks & Tins", title: "Venom Bomb Tank", finish: "House of Kolor Limetime + custom flake mix", detail: "Shovelhead tank stripped to bare metal, etched and epoxy primed. Limetime base, custom flake, three clear coats, color-sanded, mirror buffed.", tag: "GAS TANK", img: null },
+  { id: 4, cat: "Helmets", title: "Lace Lid — Full Face", finish: "Candy purple · hand-cut lace · pearl ghost", detail: "Old-school lace pattern over candy purple base. Pearl ghost shifts to gold in direct sun. Full-face show lid built for trophies, not tracks.", tag: "HELMET", img: null },
+  { id: 5, cat: "Furniture", title: "Custom Dresser Commission", finish: "Candy black · ghost script · urethane clear", detail: "Solid wood dresser refinished with full automotive paint stack — sealer, candy black base, ghost script, two-stage clear. Built to take a beer can without flinching.", tag: "FURNITURE", img: null },
+  { id: 6, cat: "Tanks & Tins", title: "Chopper Tank — Hot Rod Flames", finish: "Orange-yellow fade · white pearl outline", detail: "Traditional hot rod flames laid out by hand. Orange-to-yellow fade, white outline pearl edge so they pop in low light.", tag: "GAS TANK", img: null },
+];
+
+const SERVICES = [
+  { icon: "🏍", title: "Full Bike Kits", desc: "Tank, fenders, fairing, covers, bags. Every panel matched." },
+  { icon: "⛽", title: "Tanks & Tins", desc: "Sportster, Softail, custom — any tank shape. Candy / flake / pearl stack." },
+  { icon: "🛡", title: "Fender Sets", desc: "Front + rear, bagger lids, fairings. Matched candy stack." },
+  { icon: "🪖", title: "Helmets", desc: "Half-lids, full-face, vintage shells. Freehand graphics." },
+  { icon: "🪑", title: "Furniture & Other", desc: "Dressers, bar tops, gas pumps, anything you can sand." },
+];
+
+const MERCH = [
+  { id: 1, name: "Toxic Logo Tee", price: "$32", desc: "Heavyweight black tee with neon-green spray logo across the chest.", tag: "EVERYDAY WEAR", emoji: "👕" },
+  { id: 2, name: "Booth Crew Hoodie", price: "$58", desc: "Pullover hoodie in midnight black, purple booth-staff print on the back.", tag: "COLD NIGHT GEAR", emoji: "🧥" },
+  { id: 3, name: "Paint It / Ride It Cap", price: "$28", desc: "Curved-brim dad cap, embroidered tagline, low-profile black on black.", tag: "BEST SELLER", emoji: "🧢" },
+  { id: 4, name: "Reaper Sticker Pack", price: "$12", desc: "Five vinyl stickers — skull, J-mark, drips, lightning. Helmet & toolbox safe.", tag: "TOOLBOX READY", emoji: "🏷" },
+];
+
+const CATS = ["Full Bike", "Tanks & Tins", "Fender Sets", "Helmets", "Furniture"];
+
+// ─── SHARED STYLES ───────────────────────────────────────────────────────────
+
+const brandKicker = { fontFamily: "'Black Ops One','Racing Sans One','Bebas Neue',sans-serif", color: "#adff1f", letterSpacing: "0.28em", textTransform: "uppercase", WebkitTextStroke: "0.35px hsl(0 0% 2%)", textShadow: "1px 1px 0 hsl(270 90% 42%),0 0 8px hsl(135 100% 50%/0.65),0 0 16px hsl(270 90% 55%/0.35)" };
+const brandCardTitle = { fontFamily: "'Black Ops One','Racing Sans One','Bebas Neue',sans-serif", color: "#adff1f", letterSpacing: "0.045em", WebkitTextStroke: "0.55px hsl(0 0% 2%)", textShadow: "1.5px 1.5px 0 hsl(270 90% 42%),0 0 10px hsl(135 100% 50%/0.45)" };
+const brandCta = { fontFamily: "'Black Ops One','Racing Sans One','Bebas Neue',sans-serif", fontStyle: "italic", letterSpacing: "0.18em", textTransform: "uppercase", WebkitTextStroke: "0.35px hsl(0 0% 2%)", textShadow: "1px 1px 0 hsl(270 90% 42%),0 0 8px hsl(135 100% 50%/0.45)" };
+const logoTitle = { fontFamily: "'Black Ops One','Racing Sans One','Bebas Neue',sans-serif", color: "#adff1f", WebkitTextStroke: "1.5px hsl(0 0% 2%)", letterSpacing: "0.045em", wordSpacing: "0.08em", textShadow: "4px 4px 0 hsl(270 90% 42%),-2px -2px 0 hsl(135 100% 78%),0 0 16px hsl(135 100% 50%/0.72),0 0 42px hsl(270 90% 55%/0.45)", display: "inline-block" };
+const logoScript = { fontFamily: "'Yellowtail',cursive", color: "#f5f5f5", textShadow: "2px 2px 0 hsl(0 0% 2%),0 0 16px hsl(135 100% 50%/0.4),0 0 28px hsl(270 90% 55%/0.35)" };
+const chipStyle = { padding: "7px 14px", borderRadius: 8, cursor: "pointer", fontSize: 12, background: "transparent", border: "1px solid rgba(255,255,255,0.12)", color: "rgba(255,255,255,0.5)", transition: "all 0.15s", fontFamily: "'JetBrains Mono',monospace" };
+const chipActive = { background: "rgba(173,255,31,0.1)", borderColor: "#adff2f", color: "#adff2f", boxShadow: "0 0 8px rgba(173,255,31,0.25)" };
+const inputStyle = { width: "100%", padding: "12px 14px", background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 10, color: "#fff", fontSize: 13, fontFamily: "inherit", outline: "none", boxSizing: "border-box" };
+
+// ─── PAINT STUDIO (canvas-based) ─────────────────────────────────────────────
+
+const STICKERS = [
+  { id: "skull",    label: "☠ Skull",    draw: (ctx,x,y,s) => { ctx.font=`${s}px serif`; ctx.fillText("☠",x-s/2,y+s/3); } },
+  { id: "flame",    label: "🔥 Flame",   draw: (ctx,x,y,s) => { ctx.font=`${s}px serif`; ctx.fillText("🔥",x-s/2,y+s/3); } },
+  { id: "star",     label: "⭐ Star",    draw: (ctx,x,y,s) => { ctx.font=`${s}px serif`; ctx.fillText("⭐",x-s/2,y+s/3); } },
+  { id: "lightning",label: "⚡ Bolt",    draw: (ctx,x,y,s) => { ctx.font=`${s}px serif`; ctx.fillText("⚡",x-s/2,y+s/3); } },
+  { id: "crown",    label: "👑 Crown",   draw: (ctx,x,y,s) => { ctx.font=`${s}px serif`; ctx.fillText("👑",x-s/2,y+s/3); } },
+  { id: "bike",     label: "🏍 Bike",    draw: (ctx,x,y,s) => { ctx.font=`${s}px serif`; ctx.fillText("🏍",x-s/2,y+s/3); } },
+  { id: "diamond",  label: "💎 Diamond", draw: (ctx,x,y,s) => { ctx.font=`${s}px serif`; ctx.fillText("💎",x-s/2,y+s/3); } },
+  { id: "drop",     label: "🎨 Drip",    draw: (ctx,x,y,s) => { ctx.font=`${s}px serif`; ctx.fillText("🎨",x-s/2,y+s/3); } },
+];
+
+const PAINT_COLORS = ["#adff2f","#9900ff","#ff3300","#ff9900","#00ccff","#ff00aa","#ffffff","#000000","#888888","#ffff00","#00ff88","#cc44ff"];
+
+function PaintStudio() {
+  const canvasRef = useRef(null);
+  const [tool, setTool] = useState("brush"); // brush | eraser | fill | sticker | text
+  const [color, setColor] = useState("#adff2f");
+  const [brushSize, setBrushSize] = useState(8);
+  const [opacity, setOpacity] = useState(1);
+  const [activeSticker, setActiveSticker] = useState(STICKERS[0]);
+  const [stickerSize, setStickerSize] = useState(48);
+  const [textInput, setTextInput] = useState("");
+  const [fontSize, setFontSize] = useState(32);
+  const [bgColor, setBgColor] = useState("#1a1a1a");
+  const [history, setHistory] = useState([]);
+  const [historyIdx, setHistoryIdx] = useState(-1);
+  const [submitted, setSubmitted] = useState(false);
+  const [name, setName] = useState("");
+  const isDrawing = useRef(false);
+  const lastPos = useRef(null);
+
+  // Init canvas
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    saveSnapshot();
+  }, []);
+
+  const getPos = (e) => {
+    const canvas = canvasRef.current;
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    if (e.touches) {
+      return { x: (e.touches[0].clientX - rect.left) * scaleX, y: (e.touches[0].clientY - rect.top) * scaleY };
+    }
+    return { x: (e.clientX - rect.left) * scaleX, y: (e.clientY - rect.top) * scaleY };
+  };
+
+  const saveSnapshot = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const snap = canvas.toDataURL();
+    setHistory(prev => {
+      const newH = prev.slice(0, historyIdx + 1);
+      newH.push(snap);
+      if (newH.length > 40) newH.shift();
+      return newH;
+    });
+    setHistoryIdx(prev => Math.min(prev + 1, 39));
+  }, [historyIdx]);
+
+  const undo = () => {
+    if (historyIdx <= 0) return;
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext("2d");
+    const img = new Image();
+    img.onload = () => ctx.drawImage(img, 0, 0);
+    img.src = history[historyIdx - 1];
+    setHistoryIdx(prev => prev - 1);
+  };
+
+  const redo = () => {
+    if (historyIdx >= history.length - 1) return;
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext("2d");
+    const img = new Image();
+    img.onload = () => ctx.drawImage(img, 0, 0);
+    img.src = history[historyIdx + 1];
+    setHistoryIdx(prev => prev + 1);
+  };
+
+  const clearCanvas = () => {
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    saveSnapshot();
+  };
+
+  const floodFill = (startX, startY, fillColor) => {
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext("2d");
+    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const data = imageData.data;
+    const w = canvas.width;
+    const h = canvas.height;
+    const idx = (y, x) => (y * w + x) * 4;
+    const start = idx(Math.floor(startY), Math.floor(startX));
+    const targetR = data[start], targetG = data[start+1], targetB = data[start+2];
+    const [fr,fg,fb] = hexToRgb(fillColor);
+    if (targetR===fr && targetG===fg && targetB===fb) return;
+    const match = (i) => Math.abs(data[i]-targetR)<20 && Math.abs(data[i+1]-targetG)<20 && Math.abs(data[i+2]-targetB)<20;
+    const stack = [[Math.floor(startX), Math.floor(startY)]];
+    const visited = new Set();
+    while (stack.length) {
+      const [x,y] = stack.pop();
+      if (x<0||x>=w||y<0||y>=h) continue;
+      const i = idx(y,x);
+      if (visited.has(i)||!match(i)) continue;
+      visited.add(i);
+      data[i]=fr; data[i+1]=fg; data[i+2]=fb; data[i+3]=255;
+      stack.push([x+1,y],[x-1,y],[x,y+1],[x,y-1]);
+    }
+    ctx.putImageData(imageData, 0, 0);
+  };
+
+  const hexToRgb = (hex) => {
+    const r = parseInt(hex.slice(1,3),16);
+    const g = parseInt(hex.slice(3,5),16);
+    const b = parseInt(hex.slice(5,7),16);
+    return [r,g,b];
+  };
+
+  const startDraw = (e) => {
+    e.preventDefault();
+    const pos = getPos(e);
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext("2d");
+
+    if (tool === "fill") {
+      floodFill(pos.x, pos.y, color);
+      saveSnapshot();
+      return;
+    }
+    if (tool === "sticker") {
+      ctx.globalAlpha = opacity;
+      activeSticker.draw(ctx, pos.x, pos.y, stickerSize);
+      ctx.globalAlpha = 1;
+      saveSnapshot();
+      return;
+    }
+    if (tool === "text") {
+      if (!textInput.trim()) return;
+      ctx.globalAlpha = opacity;
+      ctx.fillStyle = color;
+      ctx.font = `bold ${fontSize}px 'Black Ops One', sans-serif`;
+      ctx.fillText(textInput, pos.x, pos.y);
+      ctx.globalAlpha = 1;
+      saveSnapshot();
+      return;
+    }
+    isDrawing.current = true;
+    lastPos.current = pos;
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, (tool==="eraser"?brushSize*2:brushSize)/2, 0, Math.PI*2);
+    ctx.fillStyle = tool==="eraser" ? bgColor : color;
+    ctx.globalAlpha = opacity;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  };
+
+  const draw = (e) => {
+    e.preventDefault();
+    if (!isDrawing.current) return;
+    if (tool==="fill"||tool==="sticker"||tool==="text") return;
+    const canvas = canvasRef.current;
+    const ctx = canvas.getContext("2d");
+    const pos = getPos(e);
+    ctx.globalAlpha = opacity;
+    ctx.strokeStyle = tool==="eraser" ? bgColor : color;
+    ctx.lineWidth = tool==="eraser" ? brushSize*2 : brushSize;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(lastPos.current.x, lastPos.current.y);
+    ctx.lineTo(pos.x, pos.y);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    lastPos.current = pos;
+  };
+
+  const stopDraw = () => {
+    if (isDrawing.current) { isDrawing.current = false; saveSnapshot(); }
+  };
+
+  const downloadCanvas = () => {
+    const canvas = canvasRef.current;
+    const link = document.createElement("a");
+    link.download = "jayjays-concept.png";
+    link.href = canvas.toDataURL();
+    link.click();
+  };
+
+  const toolBtn = (id, label, active) => (
+    <button key={id} onClick={() => setTool(id)}
+      style={{ padding: "8px 12px", borderRadius: 8, cursor: "pointer", fontSize: 12, border: "1px solid", borderColor: active ? "#adff2f" : "rgba(255,255,255,0.15)", background: active ? "rgba(173,255,31,0.12)" : "rgba(255,255,255,0.03)", color: active ? "#adff2f" : "#888", transition: "all 0.15s", fontFamily: "'JetBrains Mono',monospace", whiteSpace: "nowrap" }}>
+      {label}
+    </button>
+  );
+
+  return (
+    <div style={{ display: "flex", gap: 16, alignItems: "flex-start", flexWrap: "wrap" }}>
+
+      {/* ── SIDEBAR TOOLBAR ── */}
+      <div style={{ width: 200, flexShrink: 0, background: "#111", border: "1px solid rgba(255,255,255,0.08)", borderRadius: 14, padding: 16, display: "flex", flexDirection: "column", gap: 16 }}>
+
+        {/* Tool selection */}
+        <div>
+          <div style={{ ...brandKicker, fontSize: 9, marginBottom: 8 }}>Tool</div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            {toolBtn("brush", "✏️ Brush", tool==="brush")}
+            {toolBtn("eraser", "🧹 Eraser", tool==="eraser")}
+            {toolBtn("fill", "🪣 Fill", tool==="fill")}
+            {toolBtn("sticker", "🏷 Sticker", tool==="sticker")}
+            {toolBtn("text", "📝 Text", tool==="text")}
+          </div>
+        </div>
+
+        {/* Color palette */}
+        <div>
+          <div style={{ ...brandKicker, fontSize: 9, marginBottom: 8 }}>Color</div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 8 }}>
+            {PAINT_COLORS.map(c => (
+              <button key={c} onClick={() => setColor(c)}
+                style={{ width: 26, height: 26, borderRadius: 6, background: c, border: color===c ? "2px solid #fff" : "2px solid transparent", cursor: "pointer", boxShadow: color===c ? `0 0 8px ${c}` : "none", transition: "all 0.15s" }} />
+            ))}
+          </div>
+          <input type="color" value={color} onChange={e => setColor(e.target.value)}
+            style={{ width: "100%", height: 32, borderRadius: 6, border: "1px solid rgba(255,255,255,0.1)", background: "none", cursor: "pointer" }} />
+        </div>
+
+        {/* Brush size */}
+        {(tool==="brush"||tool==="eraser") && (
+          <div>
+            <div style={{ ...brandKicker, fontSize: 9, marginBottom: 6 }}>Size: {tool==="eraser"?brushSize*2:brushSize}px</div>
+            <input type="range" min="1" max="60" value={brushSize} onChange={e=>setBrushSize(+e.target.value)}
+              style={{ width: "100%", accentColor: "#adff2f" }} />
+          </div>
+        )}
+
+        {/* Opacity */}
+        <div>
+          <div style={{ ...brandKicker, fontSize: 9, marginBottom: 6 }}>Opacity: {Math.round(opacity*100)}%</div>
+          <input type="range" min="10" max="100" value={Math.round(opacity*100)} onChange={e=>setOpacity(e.target.value/100)}
+            style={{ width: "100%", accentColor: "#adff2f" }} />
+        </div>
+
+        {/* Sticker options */}
+        {tool==="sticker" && (
+          <div>
+            <div style={{ ...brandKicker, fontSize: 9, marginBottom: 8 }}>Sticker</div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+              {STICKERS.map(s => (
+                <button key={s.id} onClick={() => setActiveSticker(s)}
+                  style={{ padding: "6px 10px", borderRadius: 6, cursor: "pointer", fontSize: 12, textAlign: "left", border: "1px solid", borderColor: activeSticker.id===s.id ? "#cc66ff" : "rgba(255,255,255,0.1)", background: activeSticker.id===s.id ? "rgba(153,0,255,0.15)" : "transparent", color: activeSticker.id===s.id ? "#cc66ff" : "#888" }}>
+                  {s.label}
+                </button>
+              ))}
+            </div>
+            <div style={{ ...brandKicker, fontSize: 9, marginTop: 10, marginBottom: 4 }}>Size: {stickerSize}px</div>
+            <input type="range" min="16" max="120" value={stickerSize} onChange={e=>setStickerSize(+e.target.value)}
+              style={{ width: "100%", accentColor: "#cc66ff" }} />
+          </div>
+        )}
+
+        {/* Text options */}
+        {tool==="text" && (
+          <div>
+            <div style={{ ...brandKicker, fontSize: 9, marginBottom: 6 }}>Text (click canvas to place)</div>
+            <input value={textInput} onChange={e=>setTextInput(e.target.value)} placeholder="Type here..."
+              style={{ ...inputStyle, fontSize: 12, padding: "8px 10px", marginBottom: 8 }} />
+            <div style={{ ...brandKicker, fontSize: 9, marginBottom: 4 }}>Size: {fontSize}px</div>
+            <input type="range" min="10" max="120" value={fontSize} onChange={e=>setFontSize(+e.target.value)}
+              style={{ width: "100%", accentColor: "#adff2f" }} />
+          </div>
+        )}
+
+        {/* Canvas BG */}
+        <div>
+          <div style={{ ...brandKicker, fontSize: 9, marginBottom: 6 }}>Canvas BG</div>
+          <div style={{ display: "flex", gap: 6 }}>
+            {["#1a1a1a","#000000","#2a0050","#001a00","#0a0a2a"].map(c => (
+              <button key={c} onClick={() => { setBgColor(c); }}
+                style={{ width: 26, height: 26, borderRadius: 5, background: c, border: bgColor===c?"2px solid #adff2f":"2px solid transparent", cursor:"pointer" }} />
+            ))}
+          </div>
+        </div>
+
+        {/* Actions */}
+        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+          <button onClick={undo} style={{ ...chipStyle, fontSize: 11 }}>↩ Undo</button>
+          <button onClick={redo} style={{ ...chipStyle, fontSize: 11 }}>↪ Redo</button>
+          <button onClick={clearCanvas} style={{ ...chipStyle, fontSize: 11, color: "#ff6666", borderColor: "rgba(255,100,100,0.3)" }}>🗑 Clear</button>
+          <button onClick={downloadCanvas} style={{ ...chipStyle, ...chipActive, fontSize: 11 }}>⬇ Save PNG</button>
+        </div>
+      </div>
+
+      {/* ── CANVAS ── */}
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ ...brandKicker, fontSize: 9, marginBottom: 8, display: "flex", gap: 12, alignItems: "center" }}>
+          <span>Canvas</span>
+          <span style={{ color: "#555", fontSize: 9 }}>
+            {tool==="brush" && "Click & drag to paint"}
+            {tool==="eraser" && "Click & drag to erase"}
+            {tool==="fill" && "Click anywhere to fill that area"}
+            {tool==="sticker" && "Click anywhere to drop sticker"}
+            {tool==="text" && "Type above, then click to place"}
+          </span>
+        </div>
+        <canvas
+          ref={canvasRef}
+          width={700} height={460}
+          onMouseDown={startDraw} onMouseMove={draw} onMouseUp={stopDraw} onMouseLeave={stopDraw}
+          onTouchStart={startDraw} onTouchMove={draw} onTouchEnd={stopDraw}
+          style={{ width: "100%", borderRadius: 12, border: "1px solid rgba(255,255,255,0.1)", cursor: tool==="fill"?"crosshair":tool==="text"?"text":"crosshair", touchAction: "none", display: "block" }}
+        />
+
+        {/* Submit */}
+        <div style={{ marginTop: 16, background: "rgba(173,255,31,0.03)", border: "1px solid rgba(173,255,31,0.15)", borderRadius: 14, padding: 20 }}>
+          {submitted ? (
+            <div style={{ textAlign: "center", padding: "8px 0" }}>
+              <div style={{ ...brandCardTitle, fontSize: 18 }}>CONCEPT SENT TO JAYJAYS 🎨</div>
+              <p style={{ color: "#666", fontSize: 13, marginTop: 8 }}>Download your PNG above to keep a copy. She'll follow up with you.</p>
+              <button onClick={() => { setSubmitted(false); setName(""); }} style={{ marginTop: 12, ...chipStyle, ...chipActive, fontSize: 11 }}>Start New Concept</button>
+            </div>
+          ) : (
+            <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+              <input value={name} onChange={e=>setName(e.target.value)} placeholder="Your name *"
+                style={{ ...inputStyle, flex: 1, minWidth: 160 }} />
+              <button onClick={() => name && setSubmitted(true)} disabled={!name}
+                style={{ padding: "12px 24px", background: name?"#adff2f":"rgba(173,255,31,0.1)", color: name?"#000":"rgba(173,255,31,0.3)", border:"none", borderRadius:10, cursor:"pointer", ...brandCta, fontSize:12, boxShadow: name?"0 0 16px rgba(173,255,31,0.3)":"none", whiteSpace:"nowrap" }}>
+                Send Concept
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── PHOTO MANAGER (for project cards) ───────────────────────────────────────
+
+function PhotoEditor({ projects, setProjects, onClose }) {
+  const [editing, setEditing] = useState(null); // project id being edited
+  const [draft, setDraft] = useState({});
+  const [showAdd, setShowAdd] = useState(false);
+  const [newProj, setNewProj] = useState({ title:"", finish:"", detail:"", cat:"Full Bike", tag:"", img:null });
+  const fileRef = useRef();
+  const newFileRef = useRef();
+
+  const startEdit = (p) => { setEditing(p.id); setDraft({ ...p }); };
+
+  const handleImg = (e, target) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      if (target === "new") setNewProj(p => ({...p, img: ev.target.result}));
+      else setDraft(d => ({...d, img: ev.target.result}));
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const saveEdit = () => {
+    setProjects(ps => ps.map(p => p.id === editing ? {...draft} : p));
+    setEditing(null);
+  };
+
+  const deleteProject = (id) => {
+    if (window.confirm("Delete this project?")) setProjects(ps => ps.filter(p => p.id !== id));
+  };
+
+  const addProject = () => {
+    if (!newProj.title) return;
+    setProjects(ps => [...ps, { ...newProj, id: Date.now(), tag: newProj.tag || newProj.cat.toUpperCase() }]);
+    setNewProj({ title:"", finish:"", detail:"", cat:"Full Bike", tag:"", img:null });
+    setShowAdd(false);
+  };
+
+  return (
+    <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.93)", zIndex: 200, overflowY: "auto", padding: "32px 16px" }}>
+      <div style={{ maxWidth: 800, margin: "0 auto" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 28 }}>
+          <div style={{ ...logoTitle, fontSize: 22 }}>MANAGE PROJECTS</div>
+          <button onClick={onClose} style={{ background: "none", border: "1px solid rgba(255,255,255,0.15)", borderRadius: 8, color: "#888", cursor: "pointer", padding: "8px 16px", fontFamily: "'JetBrains Mono',monospace", fontSize: 12 }}>✕ Close</button>
+        </div>
+
+        {/* Add new */}
+        <button onClick={() => setShowAdd(v => !v)}
+          style={{ width: "100%", padding: "14px", marginBottom: 20, background: "rgba(173,255,31,0.07)", border: "1px dashed rgba(173,255,31,0.3)", borderRadius: 12, color: "#adff2f", cursor: "pointer", ...brandCta, fontSize: 13 }}>
+          + Add New Project
+        </button>
+
+        {showAdd && (
+          <div style={{ background: "#111", border: "1px solid rgba(173,255,31,0.2)", borderRadius: 14, padding: 24, marginBottom: 24 }}>
+            <div style={{ ...brandKicker, fontSize: 10, marginBottom: 16 }}>New Project</div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 12 }}>
+              <input value={newProj.title} onChange={e=>setNewProj(p=>({...p,title:e.target.value}))} placeholder="Title *" style={inputStyle} />
+              <select value={newProj.cat} onChange={e=>setNewProj(p=>({...p,cat:e.target.value}))} style={inputStyle}>
+                {CATS.map(c=><option key={c} value={c}>{c}</option>)}
+              </select>
+              <input value={newProj.finish} onChange={e=>setNewProj(p=>({...p,finish:e.target.value}))} placeholder="Finish description" style={inputStyle} />
+              <input value={newProj.tag} onChange={e=>setNewProj(p=>({...p,tag:e.target.value}))} placeholder="Badge tag (e.g. FULL BUILD)" style={inputStyle} />
+            </div>
+            <textarea value={newProj.detail} onChange={e=>setNewProj(p=>({...p,detail:e.target.value}))} placeholder="Project details..." rows={3} style={{ ...inputStyle, resize:"vertical", marginBottom:12 }} />
+            <div style={{ display:"flex", gap:12, alignItems:"center" }}>
+              <button onClick={() => newFileRef.current.click()} style={{ ...chipStyle, fontSize: 12 }}>📷 Upload Photo</button>
+              <input ref={newFileRef} type="file" accept="image/*" style={{ display:"none" }} onChange={e=>handleImg(e,"new")} />
+              {newProj.img && <img src={newProj.img} style={{ height:48, borderRadius:6, objectFit:"cover" }} />}
+              <button onClick={addProject} style={{ marginLeft:"auto", padding:"10px 24px", background:"#adff2f", color:"#000", border:"none", borderRadius:10, cursor:"pointer", ...brandCta, fontSize:12 }}>Save Project</button>
+            </div>
+          </div>
+        )}
+
+        {/* Existing projects */}
+        {projects.map(p => (
+          <div key={p.id} style={{ background: "#0f0f0f", border: "1px solid rgba(255,255,255,0.07)", borderRadius: 14, padding: 20, marginBottom: 12 }}>
+            {editing === p.id ? (
+              <div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 10 }}>
+                  <input value={draft.title} onChange={e=>setDraft(d=>({...d,title:e.target.value}))} placeholder="Title" style={inputStyle} />
+                  <select value={draft.cat} onChange={e=>setDraft(d=>({...d,cat:e.target.value}))} style={inputStyle}>
+                    {CATS.map(c=><option key={c} value={c}>{c}</option>)}
+                  </select>
+                  <input value={draft.finish} onChange={e=>setDraft(d=>({...d,finish:e.target.value}))} placeholder="Finish" style={inputStyle} />
+                  <input value={draft.tag} onChange={e=>setDraft(d=>({...d,tag:e.target.value}))} placeholder="Badge tag" style={inputStyle} />
+                </div>
+                <textarea value={draft.detail} onChange={e=>setDraft(d=>({...d,detail:e.target.value}))} rows={3} style={{ ...inputStyle, resize:"vertical", marginBottom:10 }} />
+                <div style={{ display:"flex", gap:10, alignItems:"center" }}>
+                  <button onClick={() => fileRef.current.click()} style={{ ...chipStyle, fontSize:11 }}>📷 Change Photo</button>
+                  <input ref={fileRef} type="file" accept="image/*" style={{ display:"none" }} onChange={e=>handleImg(e,"edit")} />
+                  {draft.img && <img src={draft.img} style={{ height:40, borderRadius:6, objectFit:"cover" }} />}
+                  <div style={{ marginLeft:"auto", display:"flex", gap:8 }}>
+                    <button onClick={() => setEditing(null)} style={{ ...chipStyle, fontSize:11 }}>Cancel</button>
+                    <button onClick={saveEdit} style={{ padding:"8px 20px", background:"#adff2f", color:"#000", border:"none", borderRadius:8, cursor:"pointer", ...brandCta, fontSize:11 }}>Save</button>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div style={{ display:"flex", gap:16, alignItems:"center" }}>
+                <div style={{ width:64, height:48, borderRadius:8, background:"#1a1a1a", flexShrink:0, overflow:"hidden" }}>
+                  {p.img ? <img src={p.img} style={{ width:"100%", height:"100%", objectFit:"cover" }} /> : <div style={{ width:"100%", height:"100%", display:"flex", alignItems:"center", justifyContent:"center", fontSize:20, opacity:0.3 }}>{p.cat==="Helmets"?"🪖":p.cat==="Furniture"?"🪑":p.cat==="Full Bike"?"🏍":"⛽"}</div>}
+                </div>
+                <div style={{ flex:1, minWidth:0 }}>
+                  <div style={{ ...brandCardTitle, fontSize:14 }}>{p.title}</div>
+                  <div style={{ color:"#555", fontSize:11, marginTop:3, fontFamily:"'JetBrains Mono',monospace" }}>{p.cat} · {p.finish?.slice(0,50)}</div>
+                </div>
+                <div style={{ display:"flex", gap:8, flexShrink:0 }}>
+                  <button onClick={()=>startEdit(p)} style={{ ...chipStyle, fontSize:11 }}>✏️ Edit</button>
+                  <button onClick={()=>deleteProject(p.id)} style={{ ...chipStyle, fontSize:11, color:"#ff6666", borderColor:"rgba(255,100,100,0.25)" }}>🗑</button>
+                </div>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ─── ESTIMATE FORM ───────────────────────────────────────────────────────────
+
+function EstimateForm() {
+  const [form, setForm] = useState({ name:"", email:"", surface:"", notes:"" });
+  const [sent, setSent] = useState(false);
+  const ready = form.name && form.surface;
+
+  if (sent) return (
+    <div style={{ textAlign:"center", padding:"32px 0" }}>
+      <div style={{ fontSize:44 }}>✅</div>
+      <h3 style={{ ...brandCardTitle, fontSize:22, marginTop:12 }}>ESTIMATE REQUEST SAVED.</h3>
+      <p style={{ color:"#888", marginTop:8, lineHeight:1.7, fontSize:14 }}>She'll be in touch to talk colors, finish, and schedule.</p>
+      <p style={{ color:"#444", fontSize:12, marginTop:8, fontFamily:"'JetBrains Mono',monospace" }}>Jayjayscustompaint@outlook.com</p>
+    </div>
+  );
+
+  return (
+    <div style={{ display:"flex", flexDirection:"column", gap:10 }}>
+      <input value={form.name} onChange={e=>setForm({...form,name:e.target.value})} placeholder="Your name *" style={inputStyle} />
+      <input value={form.email} onChange={e=>setForm({...form,email:e.target.value})} placeholder="Email or phone" style={inputStyle} />
+      <select value={form.surface} onChange={e=>setForm({...form,surface:e.target.value})} style={inputStyle}>
+        <option value="">Choose a project type *</option>
+        {["Gas Tank","Fender Set","Full Bike Kit","Helmet","Side Covers","Furniture"].map(s=><option key={s} value={s}>{s}</option>)}
+      </select>
+      <textarea value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})} placeholder="Year/make/model, colors, references, deadlines..." rows={4} style={{ ...inputStyle, resize:"vertical" }} />
+      <button onClick={()=>ready&&setSent(true)} disabled={!ready}
+        style={{ padding:14, background:ready?"#adff2f":"rgba(173,255,31,0.1)", color:ready?"#000":"rgba(173,255,31,0.3)", border:"none", borderRadius:10, cursor:"pointer", ...brandCta, fontSize:14, boxShadow:ready?"0 0 20px rgba(173,255,31,0.3)":"none" }}>
+        Get Estimate
+      </button>
+    </div>
+  );
+}
+
+// ─── MAIN APP ────────────────────────────────────────────────────────────────
+
+const TABS = ["Projects","Design Lab","Merch","Estimate"];
+
+export default function App() {
+  const [tab, setTab] = useState("Projects");
+  const [filterCat, setFilterCat] = useState("All");
+  const [activeProject, setActiveProject] = useState(null);
+  const [projects, setProjects] = useState(DEFAULT_PROJECTS);
+  const [showPhotoEditor, setShowPhotoEditor] = useState(false);
+
+  const cats = ["All", ...new Set(projects.map(p=>p.cat))];
+  const filtered = filterCat==="All" ? projects : projects.filter(p=>p.cat===filterCat);
+
+  return (
+    <div style={{ minHeight:"100vh", background:"#080808", color:"#fff", fontFamily:"'Inter',system-ui,sans-serif", overflowX:"hidden", maxWidth:"100vw" }}>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Racing+Sans+One&family=Bebas+Neue&family=Yellowtail&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap');
+        html, body { overflow-x: hidden; max-width: 100vw; }
+        *{box-sizing:border-box;margin:0;padding:0;}
+        ::-webkit-scrollbar{width:4px;background:#111;}
+        ::-webkit-scrollbar-thumb{background:rgba(173,255,31,0.25);border-radius:2px;}
+        input:focus,textarea:focus,select:focus{border-color:rgba(173,255,31,0.4)!important;outline:none;}
+        select option{background:#111;color:#fff;}
+        @keyframes fadeUp{from{opacity:0;transform:translateY(18px);}to{opacity:1;transform:none;}}
+        .fade-up{animation:fadeUp 0.4s ease both;}
+        .proj-card:hover{border-color:rgba(173,255,31,0.3)!important;transform:translateY(-4px);box-shadow:0 16px 48px rgba(0,0,0,0.5)!important;}
+        .merch-card:hover{border-color:rgba(153,0,255,0.35)!important;transform:translateY(-3px);}
+        .nav-btn:hover{color:#adff2f!important;}
+      `}</style>
+
+      {/* ── HEADER ── */}
+      <header style={{ position:"sticky", top:0, zIndex:50, background:"rgba(8,8,8,0.94)", backdropFilter:"blur(18px)", borderBottom:"1px solid rgba(173,255,31,0.1)", padding:"0 16px", display:"flex", alignItems:"center", justifyContent:"space-between", height:66, gap:8, width:"100%", overflow:"hidden" }}>
+        <div style={{ display:"flex", alignItems:"baseline", gap:8, flexShrink:0 }}>
+          <span style={{ ...logoTitle, fontSize:20 }}>JayJays</span>
+          <span style={{ ...logoScript, fontSize:12 }}>custom paint</span>
+        </div>
+        <nav style={{ display:"flex", gap:2, overflowX:"auto", flexShrink:1, msOverflowStyle:"none", scrollbarWidth:"none" }}>
+          {TABS.map(t => (
+            <button key={t} className="nav-btn" onClick={()=>setTab(t)}
+              style={{ padding:"6px 10px", borderRadius:8, cursor:"pointer", background:tab===t?"rgba(173,255,31,0.1)":"transparent", border:tab===t?"1px solid rgba(173,255,31,0.35)":"1px solid transparent", color:tab===t?"#adff2f":"#666", transition:"all 0.15s", fontFamily:"'JetBrains Mono',monospace", fontSize:11, letterSpacing:"0.04em", whiteSpace:"nowrap", flexShrink:0 }}>
+              {t}
+            </button>
+          ))}
+        </nav>
+      </header>
+
+      {/* ── HERO ── */}
+      {tab==="Projects" && (
+        <section style={{ padding:"64px 16px 48px", textAlign:"center", position:"relative", overflow:"hidden", width:"100%" }}>
+          <div style={{ position:"absolute", top:-80, left:"50%", transform:"translateX(-50%)", width:700, height:350, borderRadius:"50%", background:"radial-gradient(ellipse,rgba(173,255,31,0.1) 0%,transparent 70%)", pointerEvents:"none" }} />
+          <div style={{ position:"absolute", top:0, right:-80, width:450, height:320, borderRadius:"50%", background:"radial-gradient(ellipse,rgba(153,0,255,0.08) 0%,transparent 70%)", pointerEvents:"none" }} />
+          <div style={{ position:"relative" }}>
+            <div style={{ ...brandKicker, fontSize:11, marginBottom:20 }}>Custom Airbrush · Since the Booth Was Built</div>
+            <h1 style={{ ...logoTitle, fontSize:"clamp(48px,8vw,96px)", lineHeight:0.88, display:"block" }}>
+              THINK IT.<br />PAINT IT.<br />RIDE IT.
+            </h1>
+            <p style={{ color:"#777", maxWidth:460, margin:"24px auto 0", lineHeight:1.75, fontSize:15 }}>
+              One woman's paint booth. One-off tanks, fenders, helmets, full bike kits, and the occasional dresser.
+            </p>
+            <div style={{ display:"flex", gap:12, justifyContent:"center", marginTop:32, flexWrap:"wrap" }}>
+              <button onClick={()=>setTab("Design Lab")} style={{ padding:"13px 30px", background:"#adff2f", color:"#000", border:"none", borderRadius:10, cursor:"pointer", ...brandCta, fontSize:13, boxShadow:"0 0 22px rgba(173,255,31,0.35)" }}>Design Lab</button>
+              <button onClick={()=>setTab("Estimate")} style={{ padding:"13px 30px", background:"transparent", color:"#adff2f", border:"1px solid rgba(173,255,31,0.4)", borderRadius:10, cursor:"pointer", ...brandCta, fontSize:13 }}>Get Estimate</button>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ── MAIN ── */}
+      <main style={{ maxWidth:1100, margin:"0 auto", padding:"0 16px 80px", width:"100%", overflowX:"hidden" }}>
+
+        {/* ══ PROJECTS ══ */}
+        {tab==="Projects" && (
+          <div className="fade-up">
+            <section style={{ marginBottom:52 }}>
+              <div style={{ ...brandKicker, fontSize:10, marginBottom:18 }}>What We Paint</div>
+              <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))", gap:12 }}>
+                {SERVICES.map(s => (
+                  <div key={s.title} style={{ padding:"18px 16px", background:"rgba(255,255,255,0.02)", border:"1px solid rgba(255,255,255,0.07)", borderRadius:14, transition:"border-color 0.2s" }}
+                    onMouseEnter={e=>e.currentTarget.style.borderColor="rgba(173,255,31,0.2)"}
+                    onMouseLeave={e=>e.currentTarget.style.borderColor="rgba(255,255,255,0.07)"}>
+                    <div style={{ fontSize:24, marginBottom:8 }}>{s.icon}</div>
+                    <div style={{ ...brandCardTitle, fontSize:13, marginBottom:5 }}>{s.title}</div>
+                    <div style={{ color:"#555", fontSize:12, lineHeight:1.6 }}>{s.desc}</div>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <section>
+              <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:20, flexWrap:"wrap", gap:12 }}>
+                <div style={{ display:"flex", alignItems:"center", gap:16 }}>
+                  <div style={{ ...brandKicker, fontSize:10 }}>Featured Work</div>
+                  <button onClick={()=>setShowPhotoEditor(true)} style={{ ...chipStyle, fontSize:11, borderColor:"rgba(173,255,31,0.25)", color:"#adff2f" }}>⚙ Manage Photos</button>
+                </div>
+                <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
+                  {cats.map(c => <button key={c} onClick={()=>setFilterCat(c)} style={{ ...chipStyle, ...(filterCat===c?chipActive:{}), fontSize:11 }}>{c}</button>)}
+                </div>
+              </div>
+
+              {filtered.length === 0 ? (
+                <div style={{ textAlign:"center", padding:"60px 20px", color:"#333" }}>
+                  <div style={{ fontSize:48, marginBottom:12 }}>📭</div>
+                  <div style={{ fontFamily:"'JetBrains Mono',monospace", fontSize:13 }}>No projects in this category yet.</div>
+                  <button onClick={()=>setShowPhotoEditor(true)} style={{ ...chipStyle, ...chipActive, marginTop:16, fontSize:12 }}>Add First Project</button>
+                </div>
+              ) : (
+                <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(290px,1fr))", gap:20 }}>
+                  {filtered.map(p => (
+                    <div key={p.id} className="proj-card" onClick={()=>setActiveProject(p)}
+                      style={{ background:"rgba(255,255,255,0.02)", border:"1px solid rgba(255,255,255,0.07)", borderRadius:16, overflow:"hidden", cursor:"pointer", transition:"all 0.2s" }}>
+                      <div style={{ height:200, background:"linear-gradient(135deg,#111,#1a1a1a)", display:"flex", alignItems:"center", justifyContent:"center", position:"relative", overflow:"hidden" }}>
+                        {p.img
+                          ? <img src={p.img} style={{ width:"100%", height:"100%", objectFit:"cover" }} />
+                          : <span style={{ fontSize:52, opacity:0.2 }}>{p.cat==="Helmets"?"🪖":p.cat==="Furniture"?"🪑":p.cat==="Full Bike"?"🏍":"⛽"}</span>
+                        }
+                        <div style={{ position:"absolute", top:12, left:12, background:"rgba(0,0,0,0.78)", border:"1px solid rgba(173,255,31,0.3)", borderRadius:20, padding:"4px 10px", ...brandKicker, fontSize:9 }}>{p.tag}</div>
+                      </div>
+                      <div style={{ padding:20 }}>
+                        <div style={{ ...brandCardTitle, fontSize:15, marginBottom:5 }}>{p.title}</div>
+                        <div style={{ color:"#adff2f", fontSize:12, fontFamily:"'JetBrains Mono',monospace", marginBottom:8, opacity:0.8 }}>{p.finish}</div>
+                        <div style={{ color:"#555", fontSize:12, lineHeight:1.6 }}>{p.detail?.slice(0,85)}…</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <section style={{ marginTop:72, paddingTop:48, borderTop:"1px solid rgba(255,255,255,0.05)" }}>
+              <div style={{ ...brandKicker, fontSize:10, marginBottom:28, textAlign:"center" }}>Customers, Crews, and Riders</div>
+              <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(260px,1fr))", gap:20 }}>
+                {[
+                  { q:"I brought a rough idea and got back a helmet that looks like it belongs in a show booth.", n:"Walk-in — DOT half lid" },
+                  { q:"The color shift looks wild in the sun. JayJays nailed the layout and kept me updated the whole way.", n:"Bagger build — Road Glide" },
+                  { q:"The shop graphics came out sharp, and the Printify link made it easy for everyone to grab gear.", n:"Booth crew hoodie order" },
+                ].map((t,i) => (
+                  <div key={i} style={{ padding:24, background:"rgba(255,255,255,0.02)", border:"1px solid rgba(255,255,255,0.06)", borderRadius:14 }}>
+                    <div style={{ color:"#adff2f", fontSize:28, marginBottom:10, opacity:0.35 }}>"</div>
+                    <p style={{ color:"#999", fontSize:14, lineHeight:1.75, fontStyle:"italic" }}>{t.q}</p>
+                    <div style={{ color:"#444", fontSize:11, marginTop:16, fontFamily:"'JetBrains Mono',monospace" }}>{t.n}</div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* ══ DESIGN LAB ══ */}
+        {tab==="Design Lab" && (
+          <div className="fade-up">
+            <div style={{ textAlign:"center", paddingTop:48, marginBottom:40 }}>
+              <div style={{ ...brandKicker, fontSize:11, marginBottom:12 }}>Design Lab</div>
+              <h2 style={{ ...logoTitle, fontSize:"clamp(32px,5vw,60px)", display:"block" }}>PAINT YOUR CONCEPT</h2>
+              <p style={{ color:"#666", maxWidth:500, margin:"16px auto 0", fontSize:14, lineHeight:1.75 }}>
+                Use the canvas like MS Paint — draw freehand, drop stickers, add text. Download it or send it straight to JayJays as a concept.
+              </p>
+            </div>
+            <PaintStudio />
+          </div>
+        )}
+
+        {/* ══ MERCH ══ */}
+        {tab==="Merch" && (
+          <div className="fade-up">
+            <div style={{ textAlign:"center", paddingTop:48, marginBottom:40 }}>
+              <div style={{ ...brandKicker, fontSize:11, marginBottom:12 }}>JayJays Gear</div>
+              <h2 style={{ ...logoTitle, fontSize:"clamp(32px,5vw,60px)", display:"block" }}>FEATURED DROPS</h2>
+              <p style={{ color:"#666", maxWidth:500, margin:"16px auto 0", fontSize:14, lineHeight:1.75 }}>
+                Tees, hoodies, caps, and stickers with JayJays booth graphics. Printed on demand, shipped through Printify.
+              </p>
+            </div>
+            <div style={{ background:"rgba(153,0,255,0.07)", border:"1px solid rgba(153,0,255,0.25)", borderRadius:16, padding:"20px 28px", marginBottom:36, display:"flex", alignItems:"center", justifyContent:"space-between", flexWrap:"wrap", gap:14 }}>
+              <div>
+                <div style={{ ...brandKicker, fontSize:10, color:"#cc66ff", marginBottom:5 }}>JayJays Printify Store — Live</div>
+                <p style={{ color:"#888", fontSize:14 }}>Orders are printed on demand and shipped through Printify.</p>
+              </div>
+              <a href="https://jayjays-custom-paint.printify.me/" target="_blank" rel="noopener noreferrer"
+                style={{ padding:"11px 26px", background:"rgba(153,0,255,0.2)", color:"#cc66ff", border:"1px solid rgba(153,0,255,0.4)", borderRadius:10, textDecoration:"none", ...brandCta, fontSize:12, whiteSpace:"nowrap" }}>
+                Shop on Printify
+              </a>
+            </div>
+            <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(230px,1fr))", gap:20, marginBottom:40 }}>
+              {MERCH.map(item => (
+                <div key={item.id} className="merch-card" style={{ background:"rgba(255,255,255,0.02)", border:"1px solid rgba(255,255,255,0.07)", borderRadius:16, overflow:"hidden", transition:"all 0.2s" }}>
+                  <div style={{ height:170, background:"linear-gradient(135deg,#0e0e0e,#161616)", display:"flex", alignItems:"center", justifyContent:"center", position:"relative" }}>
+                    <span style={{ fontSize:52, opacity:0.3 }}>{item.emoji}</span>
+                    <div style={{ position:"absolute", top:12, left:12, background:"rgba(0,0,0,0.75)", border:"1px solid rgba(153,0,255,0.35)", borderRadius:20, padding:"4px 10px", ...brandKicker, fontSize:9, color:"#cc66ff" }}>{item.tag}</div>
+                  </div>
+                  <div style={{ padding:18 }}>
+                    <div style={{ ...brandCardTitle, fontSize:15, marginBottom:4 }}>{item.name}</div>
+                    <div style={{ color:"#cc66ff", fontSize:13, fontFamily:"'JetBrains Mono',monospace", marginBottom:8 }}>{item.price}</div>
+                    <div style={{ color:"#555", fontSize:12, lineHeight:1.6, marginBottom:14 }}>{item.desc}</div>
+                    <a href="https://jayjays-custom-paint.printify.me/" target="_blank" rel="noopener noreferrer"
+                      style={{ display:"block", textAlign:"center", padding:"8px", background:"transparent", color:"#cc66ff", border:"1px solid rgba(153,0,255,0.3)", borderRadius:8, textDecoration:"none", ...brandCta, fontSize:11 }}
+                      onMouseEnter={e=>e.currentTarget.style.background="rgba(153,0,255,0.15)"}
+                      onMouseLeave={e=>e.currentTarget.style.background="transparent"}>
+                      Visit Store
+                    </a>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <div style={{ background:"rgba(173,255,31,0.03)", border:"1px solid rgba(173,255,31,0.15)", borderRadius:16, padding:28, textAlign:"center" }}>
+              <div style={{ ...brandKicker, fontSize:11, marginBottom:10 }}>Custom Print Runs</div>
+              <p style={{ color:"#666", fontSize:14, maxWidth:440, margin:"0 auto 18px", lineHeight:1.75 }}>
+                Need shop shirts or event merch? Request a custom run — send quantities, sizes, garment type, and a rough deadline.
+              </p>
+              <a href="mailto:Jayjayscustompaint@outlook.com?subject=Custom merch run"
+                style={{ display:"inline-block", padding:"11px 28px", background:"rgba(173,255,31,0.1)", color:"#adff2f", border:"1px solid rgba(173,255,31,0.3)", borderRadius:10, textDecoration:"none", ...brandCta, fontSize:12 }}>
+                Ask About Merch
+              </a>
+            </div>
+          </div>
+        )}
+
+        {/* ══ ESTIMATE ══ */}
+        {tab==="Estimate" && (
+          <div className="fade-up">
+            <div style={{ textAlign:"center", paddingTop:48, marginBottom:40 }}>
+              <div style={{ ...brandKicker, fontSize:11, marginBottom:12 }}>Request Estimate</div>
+              <h2 style={{ ...logoTitle, fontSize:"clamp(22px,6vw,54px)", display:"block", wordBreak:"break-word" }}>LET'S GET YOU IN THE BOOTH.</h2>
+              <p style={{ color:"#666", maxWidth:460, margin:"16px auto 0", fontSize:14, lineHeight:1.75 }}>
+                Drop your idea, your bike, your dimensions. She'll quote a paint stack and walk you through the whole job.
+              </p>
+            </div>
+
+            {/* Stacked layout — centered, padded for mobile */}
+            <div style={{ maxWidth:580, margin:"0 auto", width:"100%" }}>
+              <EstimateForm />
+
+              <div style={{ marginTop:32, display:"flex", flexDirection:"column", gap:12 }}>
+                <div style={{ ...brandKicker, fontSize:10, marginBottom:4 }}>What to Send</div>
+                {[
+                  { icon:"📐", title:"Surface & Size", desc:"Year/make/model, tank shape, panel count." },
+                  { icon:"🎨", title:"Colors & References", desc:"Color names, IG handles, photos, anything inspiring." },
+                  { icon:"📅", title:"Deadline or Event Date", desc:"Show season, rally, or when you need it back." },
+                  { icon:"📸", title:"Reference Photo", desc:"Upload or link to something close to your vision." },
+                ].map(item => (
+                  <div key={item.title} style={{ display:"flex", gap:14, padding:14, background:"rgba(255,255,255,0.02)", border:"1px solid rgba(255,255,255,0.06)", borderRadius:12 }}>
+                    <div style={{ fontSize:20, flexShrink:0 }}>{item.icon}</div>
+                    <div>
+                      <div style={{ ...brandCardTitle, fontSize:13, marginBottom:3 }}>{item.title}</div>
+                      <div style={{ color:"#555", fontSize:13 }}>{item.desc}</div>
+                    </div>
+                  </div>
+                ))}
+                <div style={{ padding:"14px 18px", background:"rgba(173,255,31,0.04)", border:"1px solid rgba(173,255,31,0.15)", borderRadius:12 }}>
+                  <div style={{ ...brandKicker, fontSize:9, marginBottom:3 }}>By Appointment Only</div>
+                  <div style={{ color:"#555", fontSize:12, wordBreak:"break-all" }}>Phone shared once we connect · Jayjayscustompaint@outlook.com</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </main>
+
+      {/* ── FOOTER ── */}
+      <footer style={{ borderTop:"1px solid rgba(255,255,255,0.05)", padding:"28px 24px", textAlign:"center" }}>
+        <div style={{ ...logoTitle, fontSize:18, display:"inline-block", marginBottom:8 }}>JayJays Custom Paint</div>
+        <div style={{ color:"#333", fontSize:11, fontFamily:"'JetBrains Mono',monospace", marginTop:5 }}>Jayjayscustompaint@outlook.com · By Appointment</div>
+        <div style={{ ...brandKicker, fontSize:9, marginTop:14, opacity:0.3 }}>Think It · Paint It · Ride It</div>
+      </footer>
+
+      {/* ── PROJECT MODAL ── */}
+      {activeProject && (
+        <div onClick={()=>setActiveProject(null)} style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.9)", zIndex:100, display:"flex", alignItems:"center", justifyContent:"center", padding:24 }}>
+          <div onClick={e=>e.stopPropagation()} style={{ background:"#111", border:"1px solid rgba(173,255,31,0.2)", borderRadius:20, padding:36, maxWidth:540, width:"100%", position:"relative", maxHeight:"90vh", overflowY:"auto" }}>
+            <button onClick={()=>setActiveProject(null)} style={{ position:"absolute", top:16, right:18, background:"none", border:"none", color:"#555", cursor:"pointer", fontSize:20 }}>✕</button>
+            {activeProject.img && <img src={activeProject.img} style={{ width:"100%", height:200, objectFit:"cover", borderRadius:12, marginBottom:20 }} />}
+            <div style={{ ...brandKicker, fontSize:9, marginBottom:7 }}>{activeProject.tag}</div>
+            <h3 style={{ ...brandCardTitle, fontSize:24, marginBottom:7 }}>{activeProject.title}</h3>
+            <div style={{ color:"#adff2f", fontSize:12, fontFamily:"'JetBrains Mono',monospace", marginBottom:18, opacity:0.8 }}>{activeProject.finish}</div>
+            <p style={{ color:"#888", lineHeight:1.8, fontSize:14 }}>{activeProject.detail}</p>
+            <button onClick={()=>{ setActiveProject(null); setTab("Estimate"); }}
+              style={{ marginTop:26, padding:"11px 26px", background:"#adff2f", color:"#000", border:"none", borderRadius:10, cursor:"pointer", ...brandCta, fontSize:12, boxShadow:"0 0 16px rgba(173,255,31,0.3)" }}>
+              Get an Estimate Like This
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ── PHOTO EDITOR ── */}
+      {showPhotoEditor && <PhotoEditor projects={projects} setProjects={setProjects} onClose={()=>setShowPhotoEditor(false)} />}
+    </div>
+  );
+}
